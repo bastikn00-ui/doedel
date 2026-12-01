@@ -284,8 +284,8 @@ function viewPlayer(){if(PM==="d")return pmBar()+viewDuel();if(PM==="c")return v
  h+=dd("⚔️ Direktvergleich",`<div class="sc"><table><tr><th>Gegner</th><th>Ergebnisse (S/U/N)</th></tr>${N().map((n,o)=>{if(o==PL)return "";const g=x.x.filter(a=>a.o==o).sort((a,b)=>a.seq-b.seq);return `<tr><td>${esc(n)}</td><td>${g.length?g.map(a=>a.r).join(" "):"–"}</td></tr>`}).join("")}</table></div>`);
  return h}
 // ---- Strafen
-let PD=null;
-const pday=()=>{const a=sess();return PD!==null&&a.includes(PD)?PD:S.sd};
+let PD=null,PDO=null;
+const pday=()=>{const a=sess();if(PDO!==null&&a.includes(PDO))return PDO;return PD!==null&&a.includes(PD)?PD:S.sd};
 function pdGo(d){const a=sess(),i=a.indexOf(pday());PD=a[Math.max(0,Math.min(a.length-1,i+d))];render()}
 function penHead(){return `<select style="max-width:none;width:100%;margin-bottom:8px" onchange="PD=+this.value;render()">${sess().map(k=>`<option value="${k}" ${k==pday()?"selected":""}>${sdName(k)} · ${fd(sdDate(k))}</option>`).join("")}</select>`}
 const spd=()=>{const a=sess();return SPD!==null&&a.includes(SPD)?SPD:S.sd};
@@ -299,12 +299,13 @@ function viewPen(){const d=pday();let tot=0;N().forEach((_,i)=>tot+=oweD(i,d));
 function openP(i){P=i;drawP()}
 function drawP(){const mo=document.getElementById("mo"),p=getP(pday(),P),ctr=(k,v)=>`<div class="pc"><button onclick="pen(${P},${k},-1)">−</button><b>${v||0}</b><button onclick="pen(${P},${k},1)">+</button></div>`;
  const rows=PEN.map((x,k)=>[x[0],x[1],k,p[k]]).concat([["180! (alle anderen zahlen je 5 €)","5 € × 7","'c'",g180(pday(),P)]]);
- mo.style.display="flex";mo.innerHTML=`<div class="card"><div class="row"><b>${esc(N()[P])} · ${sdName(pday())}</b><b style="color:var(--rd)">${eur(oweD(P,pday()))}</b></div>`+rows.map(r=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--bd)"><div>${r[0]}<div class="tag">${r[1]}</div></div>${ctr(r[2],r[3])}</div>`).join("")+`<button class="p" style="width:100%;margin-top:12px" onclick="closeM()">Fertig</button></div>`}
+ mo.style.display="flex";mo.innerHTML=`<div class="card"><div class="row"><b>${esc(N()[P])} · ${sdName(pday())}</b><b style="color:var(--rd)">${eur(oweD(P,pday()))}</b></div>`+rows.map(r=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--bd)"><div>${r[0]}<div class="tag">${r[1]}</div></div>${ctr(r[2],r[3])}</div>`).join("")+`<button class="p" style="width:100%;margin-top:12px" onclick="${PDO!==null&&M?"backM()":"closeM()"}">Fertig</button></div>`}
 function pen(i,k,d){const q=pk(pday(),i);(S.mt=S.mt||{})[(k=="c"?"c180:":"pen:")+q]=Date.now();if(k=="c")S.c180[q]=Math.max(0,g180(pday(),i)+d);else{const p=getP(pday(),i).slice();p[k]=Math.max(0,p[k]+d);S.pen[q]=p}L((d>0?"+ ":"− ")+"Strafe "+(k=="c"?"180":PEN[k][0])+" für "+N()[i]+" ("+sdName(pday())+")");save();render();drawP()}
 // ---- Kasse
 let SLD=0,KU=false,KFN=null;
 const rnd=x=>Math.round(x*100)/100,hasCd=()=>Object.values(S.cdebt||{}).some(x=>Math.abs(x)>=0.005);
-const beiN=()=>BEI*sess().filter(q=>q<=S.sd&&Number.isInteger(q)).length;
+const kday=()=>Math.max(0,...Object.entries(S.res).map(([k,v])=>Math.floor(+k.split(":")[0])||0)),kdName=()=>kday()?"Spieltag "+kday():"Saisonbeginn";
+const beiN=()=>BEI*sess().filter(q=>q<=kday()&&Number.isInteger(q)).length;
 const dueAll=i=>rnd(beiN()+oweAll(i)+((S.cdebt||{})[i]||0));
 const payAll=i=>rnd((S.paid[i]||0)+(S.zb||[]).filter(z=>z.i==i).reduce((t,z)=>t+z.amt,0));
 const hsh=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return String(4294967296*(2097151&b)+(a>>>0))};
@@ -328,7 +329,7 @@ const ordMe=()=>{const a=[...N().keys()];if(ME!==null&&ME<8){a.splice(ME,1);a.un
 function viewKasse0(){let h=`<div class="card sc"><table><tr><th>Name</th><th>Fällig</th><th>Bezahlt</th><th>Offen</th><th></th></tr>`,t=[0,0,0];
  ordMe().forEach(i=>{const n=N()[i],du=dueAll(i),pd=payAll(i),o=rnd(du-pd),cd=(S.cdebt||{})[i]||0;t[0]+=du;t[1]+=pd;t[2]+=o;
   h+=`<tr class="${i===ME?"me":""}" style="cursor:pointer" onclick="openKB(${i})"><td>${esc(n)}</td><td>${num(du)}</td><td>${num(pd)}</td><td style="color:${o>0.004?"var(--rd)":"inherit"}"><b>${num(o)}</b></td><td>${o>0.004?`<button style="padding:2px 9px" onclick="event.stopPropagation();kQuick(${i})">✓</button>`:"✅"}</td></tr>`});
- return h+`<tr><td><b>Summe</b></td><td><b>${num(t[0])}</b></td><td><b>${num(t[1])}</b></td><td><b>${num(t[2])}</b></td><td></td></tr></table></div><div class="tag">Fällig = ${BEI} € Beitrag je Spieltag + Strafen${hasCd()?" + Übertrag":""}, bis einschließlich ${sdName(S.sd)}. Fällig enthält die Strafen. Zeile antippen zum Buchen, ✓ bucht den offenen Betrag.</div>`}
+ return h+`<tr><td><b>Summe</b></td><td><b>${num(t[0])}</b></td><td><b>${num(t[1])}</b></td><td><b>${num(t[2])}</b></td><td></td></tr></table></div><div class="tag">Fällig = ${BEI} € Beitrag je Spieltag + Strafen${hasCd()?" + Übertrag":""}, bis einschließlich ${kdName()}. Fällig enthält die Strafen. Zeile antippen zum Buchen, ✓ bucht den offenen Betrag.</div>`}
 function kQuick(i){kAuth(()=>{const o=rnd(dueAll(i)-payAll(i));if(o>0)kbAdd(i,true)})}
 function shareBuch(){const Z=(S.zb||[]).slice().sort((a,b)=>b.ts-a.ts);if(!Z.length)return toast("Noch keine Buchungen");const sum=Z.reduce((t,z)=>t+z.amt,0),sg=v=>(v<0?"−":"+")+num(Math.abs(v));
  const rows=Z.slice(0,40).map(z=>[new Date(z.ts).toLocaleDateString("de-DE"),N()[z.i]||"?",(z.txt||"Zahlung").slice(0,26),sg(z.amt)+" €"]);rows.push(["","Summe","",num(sum)+" €"]);
@@ -361,17 +362,23 @@ function drawM(v){v=v||S.res[M.k]||{};const mo=document.getElementById("mo");mo.
  <button style="width:100%" class="${D?"sel":""}" onclick="pick('D')">🤝 Unentschieden (20 Runden)</button>
  ${D?`<div class="row" style="margin-top:8px"><div><div class="tag">Rest ${esc(N()[M.a])}</div><input id="rv" type="number" inputmode="numeric" value="${v.ra??""}"></div><div><div class="tag">Rest ${esc(N()[M.b])}</div><input id="rv2" type="number" inputmode="numeric" value="${v.rb??""}"></div></div>`:`<div class="tag" style="margin-top:8px">Restpunkte des Verlierers</div><input id="rv" type="number" inputmode="numeric" value="${v.rest??""}">`}
  <div class="tag" style="margin-top:8px">Rundenzahl</div><input id="rn" type="number" inputmode="numeric" value="${D&&!v.rd?20:v.rd??""}">
- <div class="tag" style="margin-top:12px">🎯 Dart-Moment (optional)</div><div class="row" style="margin-top:6px;gap:8px">${[M.a,M.b].map(p=>`<button style="flex:1" onclick="add180(${p})">180 · ${esc(N()[p])} <b id="k180_${p}">${g180(S.sd,p)}</b>×</button>`).join("")}</div>
+${gday()!==S.sd?`<div class="tag" style="margin-top:12px">Strafen und 180 zählen für</div><div class="row" style="margin-top:6px;gap:8px"><button style="flex:1" class="${pdd()===gday()?"sel":""}" onclick="setPd(${gday()})">${sdName(gday())}<br><span class="tag">wie regulär gespielt</span></button><button style="flex:1" class="${pdd()===S.sd?"sel":""}" onclick="setPd(${S.sd})">${sdName(S.sd)}<br><span class="tag">heute</span></button></div>`:""}
+ <div class="tag" style="margin-top:12px">Strafen${gday()!==S.sd?" für "+sdName(pdd()):""}</div><div class="row" style="margin-top:6px;gap:8px">${[M.a,M.b].map(p=>{const o=oweD(p,pdd());return `<button style="flex:1" onclick="penFor(${p})">${esc(N()[p])}${o>0?` · <b style="color:var(--rd)">${eur(o)}</b>`:""}</button>`}).join("")}</div>
+ <div class="tag" style="margin-top:12px">🎯 Dart-Moment (optional)</div><div class="row" style="margin-top:6px;gap:8px">${[M.a,M.b].map(p=>`<button style="flex:1" onclick="add180(${p})">180 · ${esc(N()[p])} <b id="k180_${p}">${g180(pdd(),p)}</b>×</button>`).join("")}</div>
  <div class="row" style="margin-top:8px;gap:8px"><select id="hfp" style="flex:1" onchange="M.hp=+this.value">${[M.a,M.b].map(p=>`<option value="${p}" ${M.hp===p?"selected":""}>${esc(N()[p])}</option>`).join("")}</select><input id="hfv" type="number" inputmode="numeric" placeholder="Highest Finish" value="${M.hf}" oninput="M.hf=this.value" style="flex:1"></div>
  ${S.res[M.k]?`<button style="width:100%;margin-top:10px" onclick="shareRes('${M.k}')">🖼 Ergebnis als Bild teilen</button>`:""}
  <div class="row" style="margin-top:12px"><button onclick="closeM()">Abbrechen</button>${S.res[M.k]?`<button style="color:var(--rd)" onclick="delR()">Löschen</button>`:""}<button class="p" onclick="saveR()">Speichern</button></div></div>`}
-function add180(p){const q=pk(S.sd,p);(S.mt=S.mt||{})["c180:"+q]=Date.now();S.c180[q]=g180(S.sd,p)+1;L("🎯 180! "+N()[p]+" ("+sdName(S.sd)+")");save();const e=document.getElementById("k180_"+p);if(e)e.textContent=g180(S.sd,p);toast("🎯 180 für "+N()[p]+" gebucht (5 € je Mitspieler)")}
+function add180(p){const d=pdd(),q=pk(d,p);(S.mt=S.mt||{})["c180:"+q]=Date.now();S.c180[q]=g180(d,p)+1;L("🎯 180! "+N()[p]+" ("+sdName(d)+")");save();const e=document.getElementById("k180_"+p);if(e)e.textContent=g180(d,p);toast("🎯 180 für "+N()[p]+" gebucht (5 € je Mitspieler)")}
 let TB_=0;
 function toastB(t,lab,fn){const e=document.getElementById("ts");TBF=fn;e.innerHTML=esc(t)+` <button style="margin-left:8px;padding:4px 10px;font-size:13px" onclick="document.getElementById('ts').style.display='none';TBF&&TBF()">${lab}</button>`;e.style.display="block";clearTimeout(TBT);TBT=setTimeout(()=>e.style.display="none",7000)}
 function shareRes(k){const v=S.res[k];if(!v)return;const D=v.w==="D",a=v.a,b=v.b,res=p=>D?"Unentschieden · 1 Pkt":(v.w===p?"Sieg · 3 Pkt":"Niederlage"),rest=p=>D?(p===a?v.ra:v.rb):(v.w===p?0:v.rest),d=v.at!=null?v.at:+k.split(":")[0];
  tImg("Ergebnis · "+sdName(d),S.sname||"",[{h:"Spieler",w:300,a:"l"},{h:"Ergebnis",w:208},{h:"Rest",w:160},{h:"Runden",w:160}],[a,b].map(p=>[(v.w===p?"♛ ":"")+N()[p],res(p),rest(p),v.rd||"–"]),fd(sdDate(d))+(v.hf&&v.hp!=null?" · Highest Finish "+N()[v.hp]+" "+v.hf:""),false,"none")}
 function pick(p){const r=document.getElementById("rv"),n=document.getElementById("rn");M.w=p;drawM({rest:r?r.value:"",rd:n?n.value:""})}
-function closeM(){document.getElementById("mo").style.display="none";P=null}
+function closeM(){document.getElementById("mo").style.display="none";P=null;PDO=null}
+const gday=()=>+M.k.split(":")[0],pdd=()=>M.pd!=null?M.pd:gday();
+function setPd(d){const r=document.getElementById("rv"),r2=document.getElementById("rv2"),n=document.getElementById("rn");M.pd=d;drawM({rest:r?r.value:"",ra:r?r.value:"",rb:r2?r2.value:"",rd:n?n.value:""})}
+function penFor(p){const r=document.getElementById("rv"),r2=document.getElementById("rv2"),n=document.getElementById("rn");M.tv={rest:r?r.value:"",ra:r?r.value:"",rb:r2?r2.value:"",rd:n?n.value:""};PDO=pdd();P=p;drawP()}
+function backM(){PDO=null;P=null;drawM(M.tv)}
 function saveR(){if(M.w===null)return toast("Bitte Ergebnis wählen");const old=S.res[M.k],o={a:M.a,b:M.b,w:M.w,rd:+rn.value||0,seq:old?old.seq:++S.seq,at:old&&old.at!=null?old.at:S.sd,by:old&&old.by!==undefined?old.by:ME,ts:Date.now()};if(M.w==="D"){o.ra=+rv.value||0;o.rb=+document.getElementById("rv2").value||0}else o.rest=+rv.value||0;
  const hv=+document.getElementById("hfv").value;if(hv>180)return toast("Highest Finish höchstens 180");if(hv>0){o.hf=hv;o.hp=+document.getElementById("hfp").value}
  if(S.run)delete S.run[M.k];S.res[M.k]=o;L((old?"Ergebnis geändert: ":"Ergebnis: ")+N()[M.a]+" – "+N()[M.b]+(M.w==="D"?", unentschieden":", Sieger "+N()[M.w]));if(o.hf&&(!old||old.hf!==o.hf))L("🏁 Highest Finish: "+N()[o.hp]+" "+o.hf);const kk=M.k;save();closeM();render();toastB("Ergebnis gespeichert ✓","🖼 Teilen",()=>shareRes(kk))}
@@ -491,7 +498,11 @@ function shareTable(){const dv=PSO?tdv():0,f=dv?q=>q==dv:null,t=table(f),sc=dv?"
 function shareStrafen(season){const rows=N().map((n,i)=>{if(season){const p=penStats(i,"S");return[n,p.pc[0],p.pc[1],p.pc[2],p.pc[3],p.c1,p.eur]}const p=getP(spd(),i);return[n,p[0],p[1],p[2],p[3],g180(spd(),i),oweD(i,spd())]}).sort((a,b)=>b[6]-a[6]),tot=rows.reduce((t,r)=>t+r[6],0);
  rows.forEach((r,k)=>{if(k==0&&r[6]>0)r[0]="♛ "+r[0];r[6]=num(r[6])+" €"});
  tImg("Strafen · "+(season?"Saison gesamt":sdName(spd())),S.sname||"",[{h:"Name",w:260,a:"l"},{h:"26",w:80},{h:"≤3",w:80},{h:"0",w:80},{h:"Wand",w:90},{h:"180",w:80},{h:"Summe",w:158}],rows,"Strafkasse gesamt: "+eur(tot)+" · 26 = 0,50 € · ≤3 / Wand = 1 € · 0 = 2 € · 180 = 5 € je Mitspieler",false)}
-const REL=[{v:"0.3",t:"Neues Design und Spieltags-Helfer",s:"Klar und hell, neue Startseite, Qualitätscheck und mehr Dart-Momente.",g:[
+const REL=[{v:"0.9",t:"Strafen bei nachgeholten Spielen",s:"Strafen und 180er zählen wahlweise für den ursprünglichen Spieltag.",g:[
+ {h:"🎯 Nachgeholt und vorgespielt",i:["Bei einem nachgeholten oder vorgespielten Spiel wählst du, für welchen Spieltag Strafen und 180er zählen: für den ursprünglichen Spieltag, als wäre das Spiel regulär gespielt worden, oder für den heutigen","Strafen für beide Spieler direkt im Ergebnisfenster buchen, bei jedem Spiel","Voreingestellt ist der ursprüngliche Spieltag, wie bei den Spielen selbst"]}]},
+{v:"0.4",t:"Kasse unabhängig vom Spielplan",s:"Die Kasse ändert sich nicht mehr durchs Blättern in Spiele und Statistik.",g:[
+ {h:"🏦 Kasse",i:["Der Beitrag zählt bis zum aktuell gespielten Spieltag, also dem letzten Spieltag mit eingetragenen Ergebnissen. Nachgeholte und vorgespielte Spiele zählen für ihren ursprünglichen Spieltag","Spieltag wechseln oder blättern verändert keine Beträge mehr","In der Kasse und im Kassenbericht steht, bis zu welchem Spieltag gerechnet ist"]}]},
+{v:"0.3",t:"Neues Design und Spieltags-Helfer",s:"Klar und hell, neue Startseite, Qualitätscheck und mehr Dart-Momente.",g:[
  {h:"🎨 Neues Design",i:["Helle, ruhige Oberfläche mit fünf Reitern: Start, Spiele, Statistik, Kasse, Mehr","Spiele: oben der Spieltag, darunter Spiele (Meine, Alle) und Strafen buchen. Statistik: Spieltag, Tabelle, Strafen. Profil und Alle Saisons stehen unter Mehr","Dein Name ist in Tabelle, Spielen und Kasse hervorgehoben","Alle Spieler lassen sich in „Alle“ als Filter wählen"]},
  {h:"🏠 Startseite",i:["Platz, Punkte und offener Betrag auf einen Blick, dein nächstes Spiel und die Pinnwand","„Spieltag abschließen“ postet einen Bericht mit Spieler des Tages, Tabelle und Kassenstand"]},
  {h:"🩺 Hinweise prüfen",i:["Die App weist auf fehlende Rundenzahlen, unplausible Reste, mögliche Doppelbuchungen, Überzahlungen und fehlende Orte hin"]},
@@ -592,15 +603,15 @@ function viewKasse(){let pd=0,op=0;N().forEach((_,i)=>{pd+=payAll(i);op+=Math.ma
  const pn={b:kJournal,e:()=>viewExp().replace("<h2>Ausgaben</h2>",""),s:kStr,l:kLockView}[KX];
  return `<div class="card" style="padding:20px;border-radius:24px"><div class="tag" style="font-size:13px">Kassenstand</div><div class="big" style="color:${bs<0?"var(--rd)":"inherit"}">${eur(bs)}</div><div class="tag">${cr?"Übertrag "+eur(cr)+" + ":""}eingezahlt ${eur(pd)} − Ausgaben ${eur(ex)}</div></div>
  <div class="bx"><button onclick="openBericht()">Text</button><button onclick="shareKasse()">Bild Kasse</button><button onclick="shareBuch()">Bild Buchungen</button></div>
- <div class="row" style="margin:14px 4px 6px"><span class="lbl" style="margin:0">Offene Beträge</span><b style="color:var(--rd)">${eur(op)}</b></div><div class="card" style="padding:4px 14px;border-radius:20px;margin-bottom:6px">${rows}</div><div class="tag" style="margin:0 4px 12px">Fällig = ${BEI} € Beitrag je Spieltag + Strafen${hasCd()?" + Übertrag":""}, bis ${sdName(S.sd)}. Zeile antippen zum Buchen, ✓ bucht den offenen Betrag.</div>
+ <div class="row" style="margin:14px 4px 6px"><span class="lbl" style="margin:0">Offene Beträge</span><b style="color:var(--rd)">${eur(op)}</b></div><div class="card" style="padding:4px 14px;border-radius:20px;margin-bottom:6px">${rows}</div><div class="tag" style="margin:0 4px 12px">Fällig = ${BEI} € Beitrag je Spieltag + Strafen${hasCd()?" + Übertrag":""}, bis einschließlich ${kdName()}. Zeile antippen zum Buchen, ✓ bucht den offenen Betrag.</div>
  ${hintCard(true)}<div class="g2">${T4.map(x=>`<button class="${KX===x[0]?"sel":""}" onclick="KX=KX==='${x[0]}'?null:'${x[0]}';render()">${x[1]}<div class="tag">${x[2]}</div></button>`).join("")}</div>${pn?`<div>${pn()}</div>`:""}`}
 function shareKasse(){const days=sess().filter(q=>q<=S.sd),bei=BEI*days.filter(Number.isInteger).length;let sb=0,ss=0,sp=0,so=0,sc=0;const HC=hasCd();
  const rows=N().map((n,i)=>{const st=oweAll(i),pd=payAll(i),cd=(S.cdebt||{})[i]||0,o=bei+st+cd-pd;sb+=bei;ss+=st;sc+=cd;sp+=pd;so+=o;const r=[n,num(bei),num(st),num(bei+st+cd),num(pd),num(o)];if(HC)r.splice(1,0,num(cd));return r});const rg=["Gesamt",num(sb),num(ss),num(sb+ss+sc),num(sp),num(so)];if(HC)rg.splice(1,0,num(sc));rows.push(rg);
  const E=(S.exp||[]).slice().reverse(),ex=expSum(),cr=S.carry||0,bs=cr+sp-ex;
  const ext=[["h","Ausgaben der Gruppe"]].concat(E.slice(0,10).map(x=>[x.cat+" "+x.txt,num(x.amt)+" €"])).concat(E.length>10?[["… "+(E.length-10)+" weitere",""]]:[]).concat(E.length?[["Summe Ausgaben",num(ex)+" €","b"]]:[["Noch keine Ausgaben",""]]).concat([["Kassenstand"+(cr?" (inkl. Übertrag "+num(cr)+" €)":""),num(bs)+" €","b"]]);
- tImg("Kassenbericht · bis "+sdName(S.sd),S.sname||"",(HC?[{h:"Name",w:190,a:"l"},{h:"Übertrag",w:104},{h:"Beitrag",w:104},{h:"Strafen",w:104},{h:"Gesamt",w:112},{h:"Bezahlt",w:104},{h:"Offen",w:110}]:[{h:"Name",w:210,a:"l"},{h:"Beitrag",w:118},{h:"Strafen",w:118},{h:"Gesamt",w:128},{h:"Bezahlt",w:118},{h:"Offen",w:136}]),rows,"Eingezahlt "+num(sp)+" € − Ausgaben "+num(ex)+" €"+(cr?" + Übertrag "+num(cr)+" €":"")+" = Kassenstand "+num(bs)+" €",false,true,ext)}
+ tImg("Kassenbericht · bis "+kdName(),S.sname||"",(HC?[{h:"Name",w:190,a:"l"},{h:"Übertrag",w:104},{h:"Beitrag",w:104},{h:"Strafen",w:104},{h:"Gesamt",w:112},{h:"Bezahlt",w:104},{h:"Offen",w:110}]:[{h:"Name",w:210,a:"l"},{h:"Beitrag",w:118},{h:"Strafen",w:118},{h:"Gesamt",w:128},{h:"Bezahlt",w:118},{h:"Offen",w:136}]),rows,"Eingezahlt "+num(sp)+" € − Ausgaben "+num(ex)+" €"+(cr?" + Übertrag "+num(cr)+" €":"")+" = Kassenstand "+num(bs)+" €",false,true,ext)}
 function shareOpen(i){const rows=[];for(let d=1;d<=T();d++)for(let o=0;o<8;o++)if(o!=i&&!S.res[key(d,i,o)])rows.push(["ST "+d,N()[o],fd(sdDate(d)),d<=S.sd?"fällig":"folgt"]);const due=rows.filter(r=>r[3]==="fällig").length;
- tImg("Offene Spiele · "+N()[i],S.sname||"",[{h:"Spieltag",w:150},{h:"Gegner",w:300,a:"l"},{h:"Termin",w:238},{h:"Status",w:140}],rows.length?rows:[["–","Alles gespielt","–","–"]],due+" fällig bis "+sdName(S.sd)+" · "+rows.length+" offen insgesamt",false,"none")}
+ tImg("Offene Spiele · "+N()[i],S.sname||"",[{h:"Spieltag",w:150},{h:"Gegner",w:300,a:"l"},{h:"Termin",w:238},{h:"Status",w:140}],rows.length?rows:[["–","Alles gespielt","–","–"]],due+" fällig bis "+kdName()+" · "+rows.length+" offen insgesamt",false,"none")}
 // ---- Wischen
 function swipe(d){let ch=true;SLD=d;
  if(tab===1)setSd(d)
