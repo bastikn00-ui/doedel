@@ -174,15 +174,17 @@ const sdBar=()=>{const ig=Number.isInteger(S.sd),pl=ig?Object.keys(S.res).filter
 const fdl=d=>!d?"Termin offen":["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+", "+d.getDate()+". "+["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"][d.getMonth()];
 // ---- Plan
 const BD=()=>Math.max(1,Math.min(4,+S.boards||2));
-function plan(){let pool=[],prev=new Set();Object.values(S.res).sort((a,b)=>b.seq-a.seq).slice(0,BD()).forEach(r=>{prev.add(r.a);prev.add(r.b)});
- const top=Number.isInteger(S.sd)?Math.min(T(),S.sd+(S.pre?1:0)):T();
+function plan(){const pool=[],ls={};
+ Object.values(S.res).forEach(r=>[r.a,r.b].forEach(p=>{ls[p]=Math.max(ls[p]??-1,r.seq||0)}));
+ let vs=(S.seq||0)+1;runK().forEach(k=>{const m=kInfo(k);ls[m.i]=vs;ls[m.j]=vs});
+ const top=Number.isInteger(S.sd)?Math.min(T(),S.sd+(S.pre?1:0)):T(),g=m=>Number.isInteger(S.sd)?(m.d<S.sd?0:m.d==S.sd?1:2):0;
  for(let d=1;d<=top;d++)for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)if(!S.res[key(d,i,j)]&&!abs().includes(i)&&!abs().includes(j))pool.push({d,i,j});
- const rounds=[];
+ const rounds=[],L0=p=>ls[p]??-1;
  while(pool.length){const o=Array(8).fill(0);pool.forEach(m=>{o[m.i]++;o[m.j]++});const used=new Set(),rd=[];
-  for(let k=0;k<BD();k++){let c=pool.filter(m=>!used.has(m.i)&&!used.has(m.j)&&!prev.has(m.i)&&!prev.has(m.j));
-   if(!c.length)c=pool.filter(m=>!used.has(m.i)&&!used.has(m.j));if(!c.length)break;
-   c.sort((x,y)=>(o[y.i]+o[y.j])-(o[x.i]+o[x.j])||x.d-y.d);const m=c[0];rd.push(m);used.add(m.i);used.add(m.j);pool.splice(pool.indexOf(m),1)}
-  rounds.push(rd);prev=used}
+  for(let k=0;k<BD();k++){const c=pool.filter(m=>!used.has(m.i)&&!used.has(m.j));if(!c.length)break;
+   c.sort((x,y)=>g(x)-g(y)||Math.min(L0(x.i),L0(x.j))-Math.min(L0(y.i),L0(y.j))||(L0(x.i)+L0(x.j))-(L0(y.i)+L0(y.j))||(o[y.i]+o[y.j])-(o[x.i]+o[x.j])||x.d-y.d);
+   const m=c[0];rd.push(m);used.add(m.i);used.add(m.j);pool.splice(pool.indexOf(m),1)}
+  vs++;rd.forEach(m=>{ls[m.i]=vs;ls[m.j]=vs});rounds.push(rd)}
  return rounds}
 function openCount(){const o=Array(8).fill(0);for(let d=1;d<=S.sd;d++)for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)if(!S.res[key(d,i,j)]){o[i]++;o[j]++}return o}
 let OPT=false,MORE=false,DONE=false;
@@ -510,6 +512,7 @@ function shareStrafen(season){const rows=N().map((n,i)=>{if(season){const p=penS
  rows.forEach((r,k)=>{if(k==0&&r[6]>0)r[0]="♛ "+r[0];r[6]=num(r[6])+" €"});
  tImg("Strafen · "+(season?"Saison gesamt":sdName(spd())),S.sname||"",[{h:"Name",w:260,a:"l"},{h:"26",w:80},{h:"≤3",w:80},{h:"0",w:80},{h:"Wand",w:90},{h:"180",w:80},{h:"Summe",w:158}],rows,"Strafkasse gesamt: "+eur(tot)+" · 26 = 0,50 € · ≤3 / Wand = 1 € · 0 = 2 € · 180 = 5 € je Mitspieler",false)}
 const REL=[{v:"1.1",t:"Einzahlungen und Scheiben",s:"Spenden und Übertrag in die Kasse buchen, Anzahl der Scheiben einstellen.",g:[
+ {h:"🎯 Empfehlung",i:["Reihenfolge der Empfehlung: zuerst nachzuholende Spiele, dann die des aktuellen Spieltags, zuletzt vorgespielte","Als Nächstes empfohlen werden die Spiele, deren Spieler am längsten Pause hatten","Wer gerade an einer Scheibe spielt, wird nicht empfohlen"]},
  {h:"🏦 Einzahlungen",i:["Neue Kachel „Einzahlungen“ in der Kasse: Spenden, Übertrag oder Sonstiges unabhängig von Spielen buchen","Die Einzahlungen erhöhen den Kassenstand und stehen im Kassenbericht","Sie lassen sich wieder löschen und gehen beim Saisonabschluss ins Archiv"]},
  {h:"🎯 Anzahl der Scheiben",i:["In den Einstellungen des Spieltags stellst du die Anzahl der Scheiben ein (1 bis 4), Standard sind 2","Läuft gerade, Warteschlange und Empfehlung richten sich danach"]}]},
 {v:"1.0",t:"Version 1.0",s:"Zusatztermine außerhalb der Spieltage.",g:[
